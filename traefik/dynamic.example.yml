@@ -1,0 +1,23 @@
+http:
+  routers:
+    traefik:
+      rule: Host(`localhost`)
+      entryPoints:
+        - traefik
+      service: api@internal
+  middlewares:
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: false
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/whoami.test.pem
+        keyFile: /etc/traefik/certs/whoami.test-key.pem
+
+  certificates:
+    - certFile: /etc/traefik/certs/api.test.pem
+      keyFile: /etc/traefik/certs/api.test-key.pem

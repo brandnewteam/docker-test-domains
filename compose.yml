@@ -1,0 +1,49 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    command:
+      - --configFile=/etc/traefik/traefik.yml
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8888:8888"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+      # Traefik config
+      - ./traefik/static.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+
+      # mkcert certs
+      - ./certs:/etc/traefik/certs:ro
+    networks:
+      - localproxy
+    restart: unless-stopped
+
+
+  whoami:
+    image: traefik/whoami
+    container_name: whoami
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=localproxy
+
+      # HTTP -> HTTPS redirect
+      - traefik.http.routers.whoami-http.rule=Host(`whoami.test`)
+      - traefik.http.routers.whoami-http.entrypoints=web
+      - traefik.http.routers.whoami-http.middlewares=redirect-to-https@file
+
+      # HTTPS
+      - traefik.http.routers.whoami.rule=Host(`whoami.test`)
+      - traefik.http.routers.whoami.entrypoints=websecure
+      - traefik.http.routers.whoami.tls=true
+
+      - traefik.http.services.whoami.loadbalancer.server.port=80
+    networks:
+      - localproxy
+    restart: unless-stopped
+
+networks:
+  localproxy:
+    name: localproxy
